@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://iam-drift-auditor.local/schemas/iam-role.schema.json",
+  "title": "IAM Role",
+  "description": "Normalized representation of one AWS IAM role as stored inside a snapshot (schema version 1.0.0). Policy documents are normalized by engine/common/policy.py: list-valued fields are always arrays, values are de-duplicated and sorted, and statements are sorted canonically.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "role_name",
+    "role_id",
+    "arn",
+    "path",
+    "create_date",
+    "description",
+    "max_session_duration",
+    "trust_policy",
+    "trust_policy_status",
+    "attached_managed_policies",
+    "inline_policies",
+    "permissions_boundary",
+    "last_used",
+    "tags"
+  ],
+  "properties": {
+    "role_name": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "role_id": { "type": ["string", "null"] },
+    "arn": {
+      "type": "string",
+      "pattern": "^arn:aws[a-zA-Z-]*:iam::[0-9]{12}:role/.+$"
+    },
+    "path": { "type": "string", "minLength": 1 },
+    "create_date": { "type": ["string", "null"], "format": "date-time" },
+    "description": { "type": ["string", "null"] },
+    "max_session_duration": { "type": ["integer", "null"], "minimum": 0 },
+    "trust_policy": {
+      "oneOf": [{ "$ref": "#/$defs/policyDocument" }, { "type": "null" }]
+    },
+    "trust_policy_status": { "$ref": "#/$defs/documentStatus" },
+    "attached_managed_policies": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/managedPolicy" }
+    },
+    "inline_policies": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/inlinePolicy" }
+    },
+    "permissions_boundary": {
+      "oneOf": [{ "$ref": "#/$defs/managedPolicy" }, { "type": "null" }]
+    },
+    "last_used": { "$ref": "#/$defs/lastUsed" },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "value"],
+        "properties": {
+          "key": { "type": "string" },
+          "value": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "documentStatus": {
+      "description": "Whether the policy document was collected. Anything other than 'ok' means the document is unavailable and analysis of it is incomplete.",
+      "type": "string",
+      "enum": ["ok", "access_denied", "not_found", "malformed", "not_collected"]
+    },
+    "stringList": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "principal": {
+      "oneOf": [
+        { "type": "string", "const": "*" },
+        {
+          "type": "object",
+          "propertyNames": { "enum": ["AWS", "Service", "Federated", "CanonicalUser"] },
+          "additionalProperties": { "$ref": "#/$defs/stringList" }
+        }
+      ]
+    },
+    "statement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Effect"],
+      "properties": {
+        "Sid": { "type": "string" },
+        "Effect": { "type": "string", "enum": ["Allow", "Deny"] },
+        "Action": { "$ref": "#/$defs/stringList" },
+        "NotAction": { "$ref": "#/$defs/stringList" },
+        "Resource": { "$ref": "#/$defs/stringList" },
+        "NotResource": { "$ref": "#/$defs/stringList" },
+        "Principal": { "$ref": "#/$defs/principal" },
+        "NotPrincipal": { "$ref": "#/$defs/principal" },
+        "Condition": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": { "$ref": "#/$defs/stringList" }
+          }
+        }
+      }
+    },
+    "policyDocument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Statement"],
+      "properties": {
+        "Version": { "type": "string" },
+        "Id": { "type": "string" },
+        "Statement": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/statement" }
+        }
+      }
+    },
+    "managedPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy_name",
+        "policy_arn",
+        "is_aws_managed",
+        "default_version_id",
+        "document",
+        "document_status"
+      ],
+      "properties": {
+        "policy_name": { "type": "string" },
+        "policy_arn": { "type": "string", "pattern": "^arn:aws[a-zA-Z-]*:iam::" },
+        "is_aws_managed": { "type": "boolean" },
+        "default_version_id": { "type": ["string", "null"] },
+        "document": {
+          "oneOf": [{ "$ref": "#/$defs/policyDocument" }, { "type": "null" }]
+        },
+        "document_status": { "$ref": "#/$defs/documentStatus" }
+      }
+    },
+    "inlinePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policy_name", "document", "document_status"],
+      "properties": {
+        "policy_name": { "type": "string" },
+        "document": {
+          "oneOf": [{ "$ref": "#/$defs/policyDocument" }, { "type": "null" }]
+        },
+        "document_status": { "$ref": "#/$defs/documentStatus" }
+      }
+    },
+    "lastUsed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "last_used_date", "region"],
+      "properties": {
+        "status": {
+          "description": "'used' when AWS reported a date, 'not_used_in_tracking_period' when AWS returned an empty RoleLastUsed object, 'unavailable' when the data could not be collected.",
+          "type": "string",
+          "enum": ["used", "not_used_in_tracking_period", "unavailable"]
+        },
+        "last_used_date": { "type": ["string", "null"], "format": "date-time" },
+        "region": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

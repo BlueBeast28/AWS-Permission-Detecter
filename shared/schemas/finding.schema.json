@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://iam-drift-auditor.local/schemas/finding.schema.json",
+  "title": "Security Finding",
+  "description": "One finding produced by snapshot comparison (category 'drift') or single-snapshot analysis (category 'posture'). Schema version 1.0.0. A finding describes a configuration difference or a potentially risky configuration; it is never a confirmed vulnerability or proof of compromise.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "finding_id",
+    "report_id",
+    "finding_type",
+    "category",
+    "classification",
+    "analysis_method",
+    "uncertain",
+    "title",
+    "role_name",
+    "role_arn",
+    "account_id",
+    "source",
+    "baseline_snapshot_id",
+    "current_snapshot_id",
+    "detected_at",
+    "previous_state",
+    "current_state",
+    "evidence",
+    "severity",
+    "risk_score",
+    "risk",
+    "explanation",
+    "remediation"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "finding_id": { "type": "string", "pattern": "^fnd-[0-9a-f]{16}$" },
+    "report_id": { "type": "string", "pattern": "^rpt-(cmp|ana)-[0-9a-f]{16}$" },
+    "finding_type": {
+      "type": "string",
+      "enum": [
+        "role_created",
+        "role_deleted",
+        "managed_policy_attached",
+        "managed_policy_detached",
+        "managed_policy_version_changed",
+        "inline_policy_added",
+        "inline_policy_removed",
+        "inline_policy_modified",
+        "action_expansion",
+        "resource_expansion",
+        "permission_condition_removed",
+        "trust_policy_change",
+        "permissions_boundary_change",
+        "max_session_duration_change",
+        "role_metadata_change",
+        "analysis_gap",
+        "posture_risk"
+      ]
+    },
+    "category": { "type": "string", "enum": ["drift", "posture"] },
+    "classification": {
+      "description": "What kind of observation this is. None of these values asserts a confirmed vulnerability.",
+      "type": "string",
+      "enum": [
+        "configuration_change",
+        "permission_reduction",
+        "potential_privilege_expansion",
+        "potential_trust_exposure",
+        "restrictive_control_removed",
+        "risky_configuration",
+        "analysis_gap"
+      ]
+    },
+    "analysis_method": {
+      "description": "'deterministic' for exact comparisons of normalized data; 'heuristic' when wildcard, ARN or condition reasoning was approximated.",
+      "type": "string",
+      "enum": ["deterministic", "heuristic"]
+    },
+    "uncertain": { "type": "boolean" },
+    "title": { "type": "string", "minLength": 1 },
+    "role_name": { "type": "string", "minLength": 1 },
+    "role_arn": { "type": ["string", "null"] },
+    "account_id": { "type": ["string", "null"] },
+    "source": { "type": "string", "enum": ["live", "demo"] },
+    "baseline_snapshot_id": { "type": ["string", "null"] },
+    "current_snapshot_id": { "type": "string" },
+    "detected_at": { "type": "string", "format": "date-time" },
+    "previous_state": {},
+    "current_state": {},
+    "evidence": { "type": "object" },
+    "severity": { "$ref": "#/$defs/severity" },
+    "risk_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "risk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "score",
+        "severity",
+        "raw_points",
+        "confidence",
+        "confidence_multiplier",
+        "factors",
+        "uncertainty",
+        "reasoning",
+        "thresholds"
+      ],
+      "properties": {
+        "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "severity": { "$ref": "#/$defs/severity" },
+        "raw_points": { "type": "integer", "minimum": 0 },
+        "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
+        "confidence_multiplier": { "type": "number", "minimum": 0, "maximum": 1 },
+        "factors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label", "points", "detail"],
+            "properties": {
+              "id": { "type": "string" },
+              "label": { "type": "string" },
+              "points": { "type": "integer" },
+              "detail": { "type": "string" }
+            }
+          }
+        },
+        "uncertainty": { "type": "array", "items": { "type": "string" } },
+        "reasoning": { "type": "string" },
+        "thresholds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["critical", "high", "medium"],
+          "properties": {
+            "critical": { "type": "integer" },
+            "high": { "type": "integer" },
+            "medium": { "type": "integer" }
+          }
+        }
+      }
+    },
+    "explanation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "description",
+        "what_changed",
+        "why_it_matters",
+        "evidence_summary",
+        "potential_impact",
+        "investigation_steps",
+        "remediation",
+        "confidence_limitations"
+      ],
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "what_changed": { "type": "string" },
+        "why_it_matters": { "type": "string" },
+        "evidence_summary": { "type": "array", "items": { "type": "string" } },
+        "potential_impact": { "type": "string" },
+        "investigation_steps": { "type": "array", "items": { "type": "string" } },
+        "remediation": { "type": "string" },
+        "confidence_limitations": { "type": "string" }
+      }
+    },
+    "remediation": { "type": "string" }
+  },
+  "$defs": {
+    "severity": {
+      "type": "string",
+      "enum": ["critical", "high", "medium", "low", "informational"]
+    }
+  }
+}

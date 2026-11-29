@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://iam-drift-auditor.local/schemas/snapshot.schema.json",
+  "title": "IAM Configuration Snapshot",
+  "description": "One point-in-time collection of IAM role configuration for a single AWS account (schema version 1.0.0). Snapshots never contain credentials. config_hash is the SHA-256 of the canonical JSON of the roles array with the volatile last_used field removed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "snapshot_id",
+    "created_at",
+    "source",
+    "label",
+    "account_id",
+    "partition",
+    "aws_region",
+    "collection_scope",
+    "status",
+    "config_hash",
+    "role_count",
+    "collector",
+    "collection_errors",
+    "roles"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "snapshot_id": {
+      "type": "string",
+      "pattern": "^snap-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$"
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "source": {
+      "description": "'live' for data collected from AWS, 'demo' for clearly labeled synthetic data.",
+      "type": "string",
+      "enum": ["live", "demo"]
+    },
+    "label": { "type": ["string", "null"], "maxLength": 80 },
+    "account_id": {
+      "oneOf": [
+        { "type": "string", "pattern": "^[0-9]{12}$" },
+        { "type": "null" }
+      ]
+    },
+    "partition": { "type": "string" },
+    "aws_region": {
+      "description": "Region used for the STS endpoint. IAM itself is a global service, see collection_scope.",
+      "type": ["string", "null"]
+    },
+    "collection_scope": { "type": "string", "const": "account-global-iam" },
+    "status": {
+      "description": "'partial' means at least one API call failed; see collection_errors. A partial snapshot must not be read as proof that no risky configuration exists.",
+      "type": "string",
+      "enum": ["complete", "partial"]
+    },
+    "config_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "role_count": { "type": "integer", "minimum": 0 },
+    "collector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "collection_errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operation", "error_code", "message", "role_name", "missing_permission"],
+        "properties": {
+          "operation": { "type": "string" },
+          "error_code": { "type": "string" },
+          "message": { "type": "string" },
+          "role_name": { "type": ["string", "null"] },
+          "missing_permission": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "roles": {
+      "type": "array",
+      "items": { "$ref": "iam-role.schema.json" }
+    }
+  }
+}

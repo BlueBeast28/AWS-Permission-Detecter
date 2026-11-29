@@ -1,0 +1,160 @@
+/* Forms, filters and inputs. Every input has a visible label. */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1rem;
+}
+
+.form-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.span-all {
+  grid-column: 1 / -1;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.form-field.inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.form-field.grow {
+  flex: 1 1 320px;
+  max-width: 520px;
+}
+
+.form-field.inline.grow {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.form-field label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+input[type='text'],
+input[type='search'],
+input[type='number'],
+input[type='date'],
+select {
+  width: 100%;
+  min-height: 38px;
+  padding: 0.45rem 0.7rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+input::placeholder {
+  color: var(--text-faint);
+}
+
+input:focus,
+select:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+input[type='date'] {
+  color-scheme: dark;
+}
+
+select:disabled {
+  opacity: 0.6;
+}
+
+input[type='radio'] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.field-error {
+  color: #ff8fa3;
+  font-size: 0.82rem;
+  margin: 0.2rem 0 0.5rem;
+}
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.8rem;
+  align-items: end;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+.filter-bar .field-error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.radio-group {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.radio-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.6rem;
+  padding: 0.8rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  cursor: pointer;
+}
+
+.radio-card.checked {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.radio-title {
+  font-weight: 600;
+}
+
+.radio-text {
+  grid-column: 2;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 700px) {
+  .form-grid,
+  .form-grid.three,
+  .radio-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

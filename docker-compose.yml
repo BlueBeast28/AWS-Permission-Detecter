@@ -1,0 +1,60 @@
+# Local development stack.
+#   docker compose up --build
+# Frontend: http://localhost:5173   API: http://localhost:4000/api
+#
+# Approach: the backend image contains both Node.js and the Python engine;
+# the API runs engine/main.py with execFile inside the same container.
+# Ports are published on 127.0.0.1 only. The containers run as non-root
+# users and are not privileged. Starts in demo mode without AWS credentials.
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: iam-drift-auditor-backend
+    environment:
+      APP_MODE: ${APP_MODE:-demo}
+      DEMO_AUTO_SEED: "true"
+      BACKEND_HOST: 0.0.0.0          # inside the container only; see ports below
+      BACKEND_PORT: 4000
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+      ENGINE_TIMEOUT_MS: ${ENGINE_TIMEOUT_MS:-180000}
+      AWS_PROFILE: ${AWS_PROFILE:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_MAX_ATTEMPTS: ${AWS_MAX_ATTEMPTS:-5}
+      RISK_THRESHOLD_CRITICAL: ${RISK_THRESHOLD_CRITICAL:-90}
+      RISK_THRESHOLD_HIGH: ${RISK_THRESHOLD_HIGH:-70}
+      RISK_THRESHOLD_MEDIUM: ${RISK_THRESHOLD_MEDIUM:-40}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # For live mode, mount your AWS CLI config read-only (uncomment the volume
+      # below) and Boto3 will find it here. Credentials are never baked into images.
+      AWS_CONFIG_FILE: /home/node/.aws/config
+      AWS_SHARED_CREDENTIALS_FILE: /home/node/.aws/credentials
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-4000}:4000"
+    volumes:
+      # Snapshots and reports persist on the host. The container runs as the
+      # 'node' user (uid 1000); on Linux make ./data writable for that uid.
+      - ./data:/app/data
+      # - ${AWS_CONFIG_DIR:-~/.aws}:/home/node/.aws:ro
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: iam-drift-auditor-frontend
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:4000/api}
+      VITE_DEV_HOST: 0.0.0.0
+      VITE_DEV_PORT: 5173
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

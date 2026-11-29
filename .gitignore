@@ -1,0 +1,46 @@
+# Environment files (never commit real configuration)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Node
+node_modules/
+frontend/dist/
+npm-debug.log*
+yarn-error.log*
+.vite/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+engine/.venv/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Local audit data (snapshots can describe your real AWS account)
+data/snapshots/*.json
+data/reports/*.json
+data/settings.json
+data/**/*.tmp
+!data/snapshots/.gitkeep
+!data/reports/.gitkeep
+
+# AWS and credential material
+.aws/
+*.pem
+*.key
+credentials
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
